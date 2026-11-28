@@ -72,7 +72,7 @@
     trigger=button;panel.hidden=false;mask.hidden=false;offline.hidden=true;
     panel.querySelector('header strong').textContent=starsOnly?'课末表彰 · 课堂之星':`第${point[0]}页提问 · ${point[2]}`;
     Reveal.configure({keyboard:false});
-    const target=`${serviceOrigin}/embedded?chapter=${encodeURIComponent(chapter)}&page=${point[0]}&${starsOnly?'mode=stars':'question='+encodeURIComponent(point[1])}`;
+    const target=`${serviceOrigin}/embedded?chapter=${encodeURIComponent(chapter)}&page=${point[0]}&${starsOnly?'mode=stars':'question='+encodeURIComponent(point[1])}${window.CoursePlayer?.joinQR?'&joinRail=1':''}`;
     clearTimeout(readyTimer);
     if(lastTarget!==target || !frame.src) {
       lastTarget=target;frame.src=target;
@@ -96,7 +96,9 @@
   window.addEventListener('message',event=>{
     if(event.source!==frame.contentWindow || event.origin!==serviceOrigin)return;
     if(event.data?.type==='classroom:ready'){clearTimeout(readyTimer);offline.hidden=true;}
+    if(event.data?.type==='classroom:join-expand')window.CoursePlayer?.joinQR?.expand();
     if(event.data?.type==='classroom:close')close();
+    if(event.data?.type==='classroom:escape')close();
   });
   window.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&!panel.hidden){event.preventDefault();event.stopImmediatePropagation();close();}

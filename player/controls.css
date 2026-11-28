@@ -13,3 +13,40 @@
 .terminal-overlay header button{padding:8px 15px;border:1px solid #55d6e8;border-radius:6px;background:transparent;color:#d8f3ff;font:700 14px "Microsoft YaHei",sans-serif;cursor:pointer}
 .terminal-overlay iframe{width:100%;height:100%;border:0;background:#000}
 @media print{.course-player-ui,.viewport-controls,.classroom-toolbar{display:none!important}}
+/* Only the expanded QR reserves a column; the compact card floats. */
+.course-has-join{--course-join-width:0px}
+.course-has-join.course-join-expanded{--course-join-width:322px}
+.course-stage{position:absolute;inset:0 var(--course-join-width) 0 0;overflow:hidden}
+.course-stage>.reveal{width:100%;height:100%}
+.course-join{position:fixed;inset:0 0 0 auto;width:var(--course-join-width);z-index:95;box-sizing:border-box;padding:14px 10px;border-left:1px solid #cddce7;background:#f5f9fc;color:#193d56;font:14px/1.45 'Microsoft YaHei',sans-serif;text-align:center;overflow:auto}
+.course-join-toggle{display:block;width:100%;padding:8px 5px;border:1px solid #c8dce7;border-radius:8px;background:white;color:inherit;font:inherit;cursor:pointer}
+.course-join-toggle strong{display:block;font-size:16px;margin-bottom:5px}
+.course-join img{display:block;width:100%;height:auto;aspect-ratio:1;background:#fff}
+.course-join [hidden]{display:none!important}
+.course-join-hint{display:block;font-size:12px;color:#577184;margin-top:5px}
+.course-join-address{font:600 12px/1.5 Consolas,monospace;overflow-wrap:anywhere;margin:10px 0}
+.course-join-help{font-size:12px;color:#617b8e;margin:8px 0}
+.course-join-status{display:block;padding:20px 0;color:#617b8e}
+.course-join-retry{border:1px solid #b5cbd9;border-radius:5px;padding:6px;background:white;color:inherit;cursor:pointer}
+.course-join-collapse{display:block;width:100%;margin:0 0 10px;padding:11px 12px;border:1px solid #193d56;border-radius:7px;background:#193d56;color:white;font:700 18px/1.4 'Microsoft YaHei',sans-serif;cursor:pointer}
+.course-join-collapse:hover{background:#0b6288}
+.course-join-collapse:focus-visible{outline:3px solid #1597d4;outline-offset:2px}
+.course-join-expanded .course-join-address{font-size:21px}
+.course-join-expanded .course-join-help{font-size:16px}
+.course-join-toggle:focus-visible,.course-join-retry:focus-visible{outline:3px solid #1597d4;outline-offset:2px}
+.course-has-join:not(.course-join-expanded) .course-join{inset:12px 12px auto auto;width:86px;padding:0;border:0;border-radius:8px;background:white;box-shadow:0 2px 10px #10283f26;overflow:visible}
+.course-has-join:not(.course-join-expanded) .course-join-toggle{padding:3px}
+.course-has-join:not(.course-join-expanded) .course-join-toggle strong,.course-has-join:not(.course-join-expanded) .course-join-address,.course-has-join:not(.course-join-expanded) .course-join-help{display:none}
+.course-has-join:not(.course-join-expanded) .course-join-hint{font-size:11px;margin:0;line-height:17px}
+.course-has-join:not(.course-join-expanded) .course-join-status{font-size:12px;padding:9px 0}
+.course-join-expanded .course-join{top:0!important;left:auto!important;right:0!important}
+.course-join-expanded .classroom-window{right:calc(var(--course-join-width) + 12px)!important;width:min(1000px,calc(100vw - var(--course-join-width) - 24px))!important}
+.course-has-join .classroom-mask{right:var(--course-join-width)!important}
+.course-has-join .image-lightbox{right:var(--course-join-width)}
+.course-has-join .image-lightbox img{max-width:100%}
+.course-has-join .image-lightbox button{right:calc(var(--course-join-width) + 24px)}
+.course-has-join .classroom-toolbar{max-width:calc(100vw - var(--course-join-width) - 36px)}
+.course-has-join .viewport-controls{right:calc(var(--course-join-width) + 12px)!important;max-width:calc(100vw - var(--course-join-width) - 24px)!important}
+@media(max-width:800px){.course-has-join:not(.course-join-expanded) .classroom-window{right:124px;width:calc(100vw - 136px)}}
+@media(max-width:700px){.course-has-join.course-join-expanded{--course-join-width:min(280px,45vw)}.course-join{padding:8px 6px}.course-join-expanded .course-join-address{font-size:14px}.course-has-join:not(.course-join-expanded) .course-join{width:82px}.course-has-join:not(.course-join-expanded) .classroom-window{right:106px;width:calc(100vw - 118px)}}
+@media print{.course-join{display:none!important}.course-stage{position:static;overflow:visible}.course-has-join{--course-join-width:0px}}

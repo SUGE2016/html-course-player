@@ -56,4 +56,104 @@
   Reveal.on('slidechanged',updateActive); Reveal.on('ready',updateActive);updateActive();
   if(new URLSearchParams(location.search).get('nav')==='open')openNavigation();
   window.CoursePlayer={version:'0.2.0',config:cfg,openNavigation,closeNavigation};
+  // Compact QR floats in free space; expansion alone reserves a separate rail.
+  const join=cfg.plugins?.joinQR ?? cfg.plugins?.classroom;
+  if(join && join.enabled!==false) {
+    let origin;
+    try { const u=new URL(join.origin);if(!['http:','https:'].includes(u.protocol))return;origin=u.origin; } catch {return;}
+    const stage=document.createElement('div');stage.className='course-stage';
+    const deck=document.querySelector('.reveal');deck.before(stage);stage.append(deck);
+    document.documentElement.classList.add('course-has-join');
+    const rail=document.createElement('aside');rail.className='course-join';rail.setAttribute('aria-label','学生接入');
+    rail.innerHTML='<button class="course-join-toggle" type="button" aria-expanded="false" aria-label="放大学生接入二维码"><strong>课堂作答</strong><img hidden alt="学生接入二维码"><span class="course-join-status" role="status">正在连接…</span><span class="course-join-hint">点击放大</span></button><p class="course-join-address" aria-label="学生接入地址"></p><p class="course-join-help">同一局域网<br>电脑输入地址 / 手机扫码</p><button class="course-join-retry" type="button" hidden>重新连接</button>';
+    rail.insertAdjacentHTML('afterbegin','<button class="course-join-collapse" type="button" hidden>收起二维码</button>');
+    const bridge=document.createElement('iframe');bridge.hidden=true;bridge.title='学生接入地址同步';bridge.tabIndex=-1;
+    document.body.append(rail,bridge);
+    const button=rail.querySelector('.course-join-toggle'),collapse=rail.querySelector('.course-join-collapse'),qr=rail.querySelector('img'),status=rail.querySelector('.course-join-status'),address=rail.querySelector('.course-join-address'),retry=rail.querySelector('.course-join-retry');
+    let expanded=false,lastMessage=Date.now(),currentUrl='',pendingImage=null;
+    let placementFrame=0;
+    function placeCompact(){
+      placementFrame=0;if(expanded)return;
+      const width=rail.offsetWidth,height=rail.offsetHeight,gap=10,edge=12;
+      const obstacles=[];
+      const add=rect=>{if(rect.width>0&&rect.height>0&&rect.right>0&&rect.bottom>0&&rect.left<innerWidth&&rect.top<innerHeight)obstacles.push(rect);};
+      const visible=element=>{const s=getComputedStyle(element);return s.display!=='none'&&s.visibility==='visible'&&s.opacity!=='0'&&!element.closest('[hidden],[aria-hidden="true"]');};
+      const slide=Reveal.getCurrentSlide();
+      const dialogOpen=[...document.querySelectorAll('.classroom-window,.jump-panel.open')].some(visible);
+      if(slide&&!dialogOpen){
+        const walker=document.createTreeWalker(slide,NodeFilter.SHOW_TEXT);
+        while(walker.nextNode()){
+          const node=walker.currentNode;
+          if(!node.textContent.trim()||!visible(node.parentElement))continue;
+          const range=document.createRange();range.selectNodeContents(node);for(const rect of range.getClientRects())add(rect);
+        }
+        slide.querySelectorAll('img,svg,canvas,video,iframe,button,input,select,pre,table').forEach(element=>{if(visible(element))add(element.getBoundingClientRect());});
+        // Borders are painted content too, including full-width heading dividers.
+        slide.querySelectorAll('*').forEach(element=>{
+          if(!visible(element))return;
+          const style=getComputedStyle(element),r=element.getBoundingClientRect();
+          if(!r.width||!r.height)return;
+          const sx=r.width/(element.offsetWidth||r.width),sy=r.height/(element.offsetHeight||r.height);
+          for(const side of ['Top','Bottom','Left','Right']){
+            const size=parseFloat(style['border'+side+'Width']);
+            const color=style['border'+side+'Color'];
+            if(!size||style['border'+side+'Style']==='none'||color==='transparent'||color==='rgba(0, 0, 0, 0)')continue;
+            const horizontal=side==='Top'||side==='Bottom',thickness=size*(horizontal?sy:sx);
+            const left=side==='Right'?r.right-thickness:r.left,top=side==='Bottom'?r.bottom-thickness:r.top;
+            add({left,top,right:horizontal?r.right:left+thickness,bottom:horizontal?top+thickness:r.bottom,width:horizontal?r.width:thickness,height:horizontal?thickness:r.height});
+          }
+          if(element.tagName==='HR')add(r);
+        });
+      }
+      document.querySelectorAll('.classroom-window,.classroom-toolbar,.viewport-controls,.jump-panel.open,.reveal .controls,.reveal .slide-number').forEach(element=>{if(visible(element))add(element.getBoundingClientRect());});
+      const maxX=Math.max(edge,innerWidth-width-edge),maxY=Math.max(edge,innerHeight-height-edge);
+      const candidates=[{x:maxX,y:edge}];
+      for(let y=edge;y<=maxY;y+=20)for(let x=maxX;x>=edge;x-=20)candidates.push({x,y});
+      candidates.sort((a,b)=>(maxX-a.x)+a.y-((maxX-b.x)+b.y));
+      const fits=({x,y})=>!obstacles.some(r=>x<r.right+gap&&x+width>r.left-gap&&y<r.bottom+gap&&y+height>r.top-gap);
+      const position=candidates.find(fits)||{x:maxX,y:edge};
+      rail.style.left=position.x+'px';rail.style.top=position.y+'px';rail.style.right='auto';
+      rail.dataset.placement=fits(position)?'clear':'crowded';
+    }
+    function schedulePlacement(){if(!placementFrame)placementFrame=requestAnimationFrame(placeCompact);}
+    const placementObserver=new MutationObserver(records=>{if(records.some(record=>!rail.contains(record.target)))schedulePlacement();});
+    placementObserver.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','style','aria-hidden']});
+    new ResizeObserver(schedulePlacement).observe(rail);
+    window.addEventListener('resize',schedulePlacement);
+    deck.addEventListener('load',schedulePlacement,true);
+    deck.addEventListener('transitionend',schedulePlacement);
+    Reveal.on('slidechanged',schedulePlacement);Reveal.on('ready',schedulePlacement);
+    function expand(value){
+      expanded=value;document.documentElement.classList.toggle('course-join-expanded',value);
+      button.setAttribute('aria-expanded',String(value));button.setAttribute('aria-label',value?'收起学生接入二维码':'放大学生接入二维码');
+      collapse.hidden=!value;rail.querySelector('.course-join-hint').hidden=value;
+      // This also exits viewport zoom before its coordinate system changes.
+      window.dispatchEvent(new Event('resize'));Reveal.layout();schedulePlacement();
+    }
+    function unavailable(){
+      pendingImage=null;currentUrl='';qr.hidden=true;qr.removeAttribute('src');address.textContent='';status.hidden=false;
+      status.textContent='互动服务未连接';retry.hidden=false;
+    }
+    function connect(){lastMessage=Date.now();bridge.src=origin+'/embedded?mode=join&v='+Date.now();}
+    button.addEventListener('click',()=>expand(!expanded));retry.addEventListener('click',connect);
+    collapse.addEventListener('click',()=>{expand(false);button.focus({preventScroll:true});});
+    window.addEventListener('message',event=>{
+      if(event.source!==bridge.contentWindow||event.origin!==origin||event.data?.type!=='classroom:join')return;
+      lastMessage=Date.now();const data=event.data;
+      if(!data.ok){unavailable();return;}
+      let url;try{url=new URL(data.url);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();}catch{unavailable();return;}
+      if(typeof data.svg!=='string'||data.svg.length>100000||!data.svg.includes('<svg')){unavailable();return;}
+      if(currentUrl===url.href&&!qr.hidden)return;
+      // Clear an outdated address before showing the new QR and text together.
+      unavailable();status.textContent='正在更新接入地址…';retry.hidden=true;
+      const image=new Image();pendingImage=image;
+      image.onload=()=>{if(pendingImage!==image)return;currentUrl=url.href;qr.src=image.src;qr.hidden=false;status.hidden=true;retry.hidden=true;address.textContent=url.host;address.title=url.href;rail.querySelector('.course-join-help').textContent=['127.0.0.1','localhost','[::1]'].includes(url.hostname)?'仅本机试用 · 学生设备需使用局域网地址':'同一局域网 · 电脑输入地址 / 手机扫码';};
+      image.onerror=()=>{if(pendingImage===image)unavailable();};
+      image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.svg);
+    });
+    setInterval(()=>{if(Date.now()-lastMessage>18000){unavailable();connect();}},5000);
+    window.addEventListener('online',connect);
+    window.CoursePlayer.joinQR={expand:()=>expand(true),collapse:()=>expand(false),get expanded(){return expanded;}};
+    connect();Reveal.layout();schedulePlacement();
+  }
 })();

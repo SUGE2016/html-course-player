@@ -410,7 +410,10 @@ async function initEmbedded() {
   }
   $('switch-point').addEventListener('click',()=>openPoint(true));
   $('retry-point').addEventListener('click',()=>openPoint());
-  $('show-access').addEventListener('click',()=>{ $('access-panel').hidden=!$('access-panel').hidden;$('activity-panel').hidden=true; });
+  $('show-access').addEventListener('click',()=>{
+    if(params.get('joinRail')==='1'){window.parent.postMessage({type:'classroom:join-expand'},'*');return;}
+    $('access-panel').hidden=!$('access-panel').hidden;$('activity-panel').hidden=true;
+  });
   async function loadActivity() {
     const data=await api('/api/activity');
     const kinds={identity_switch:'切换身份',new_browser_login:'新浏览器登录',join:'首次加入',automation_block:'拦截自动化',focus_left:'切出页面',copy_blocked:'复制提醒',context_menu_blocked:'右键提醒'};
@@ -427,7 +430,7 @@ async function initEmbedded() {
   window.addEventListener('message',event=>{if(event.source===window.parent&&event.data?.type==='classroom:stars-open')stars.show();});
   window.addEventListener('keydown',event=>{
     if (event.key==='Escape' || (event.altKey && event.key.toLowerCase()==='q')) {
-      event.preventDefault();const tool=document.querySelector('.embedded-tool:not([hidden])');if(tool?.id==='stars-panel')stars.close();else if(tool)tool.hidden=true;else close();
+      event.preventDefault();const tool=document.querySelector('.embedded-tool:not([hidden])');if(tool?.id==='stars-panel')stars.close();else if(tool)tool.hidden=true;else if(event.key==='Escape'&&params.get('joinRail')==='1')window.parent.postMessage({type:'classroom:escape'},'*');else close();
     }
   });
   window.parent.postMessage({type:'classroom:ready'}, '*');
@@ -435,6 +438,24 @@ async function initEmbedded() {
 }
 
 async function boot() {
+  // Read-only bridge: no question opening, student lookup or response polling.
+  if(view==='embedded' && new URLSearchParams(location.search).get('mode')==='join') {
+    let pending=false;
+    const sync=async()=>{
+      if(pending)return;pending=true;
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+      try {
+        const get=async path=>{const response=await fetch(path,{cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('offline');return response;};
+        const before=await (await get('/api/config')).json();
+        const svg=await (await get('/api/join-qr.svg')).text();
+        const after=await (await get('/api/config')).json();
+        if(before.student_url!==after.student_url)throw Error('address changed');
+        window.parent.postMessage({type:'classroom:join',ok:true,url:after.student_url,svg},'*');
+      } catch {window.parent.postMessage({type:'classroom:join',ok:false},'*');}
+      finally {clearTimeout(timer);pending=false;}
+    };
+    await sync();setInterval(sync,5000);window.addEventListener('online',sync);return;
+  }
   try {
     if(view!=='student' && window.ClassroomRounds) {
       roundReview=window.ClassroomRounds.init({request:api,chart:$(view==='teacher'?'chart':'projector-chart'),anchor:$(view==='teacher'?'current-question':'projector-title')});

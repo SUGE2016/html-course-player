@@ -57,13 +57,13 @@
   function setWindowMode() {
     Object.assign(overlay.style, {
       inset: "auto",
-      left: fullscreen ? "0" : "7vw",
+      left: fullscreen ? "0" : "calc((100vw - var(--course-join-width, 0px)) * .07)",
       top: fullscreen ? "0" : "12vh",
-      width: fullscreen ? "100vw" : "86vw",
+      width: fullscreen ? "calc(100vw - var(--course-join-width, 0px))" : "calc((100vw - var(--course-join-width, 0px)) * .86)",
       height: fullscreen ? "100vh" : "76vh",
-      minWidth: fullscreen ? "0" : "min(540px, 96vw)",
+      minWidth: fullscreen ? "0" : "min(540px, calc((100vw - var(--course-join-width, 0px)) * .92))",
       minHeight: fullscreen ? "0" : "min(260px, 90vh)",
-      maxWidth: fullscreen ? "100vw" : "92vw",
+      maxWidth: fullscreen ? "calc(100vw - var(--course-join-width, 0px))" : "calc((100vw - var(--course-join-width, 0px)) * .92)",
       maxHeight: fullscreen ? "100vh" : "87vh",
       resize: fullscreen ? "none" : "both",
       overflow: "hidden",

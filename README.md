@@ -45,6 +45,8 @@ npm run interactive
 | 移动视窗 | 放大后拖动、方向键或工具条箭头 |
 | 微调缩放 | 滚轮、加减按钮；输入框精确到 1% |
 | 恢复整页 | Esc |
+| 放大学生接入二维码 | 点击右上方小二维码，临时左右分栏 |
+| 收起二维码 | 点击放大区域顶部的“收起二维码”，恢复课件全宽 |
 
 ## 编写自己的课件
 
@@ -83,6 +85,10 @@ HTML 内容和脚本应来自可信作者。播放器会直接渲染课件 HTML�
 **终端**：在 `course.js` 的 `plugins` 中配置 `terminal: {url: 'http://127.0.0.1:7681/', title: '本地终端'}`，并在 `player.js` 后加载 `player/plugins/terminal.js`（沿用入口中的相对路径前缀）。通过 Alt+T 或悬浮入口打开。终端服务应限制本机访问，并自行配置认证与权限。
 
 **课堂互动**：配置 `classroom: {origin: 'http://127.0.0.1:4281', points: [[2, 'demo-add', '判断返回值']]}`，并加载 `player/plugins/classroom.js`。`points` 的页码从 **1** 开始，题目 ID、章节和页码须与题库一致。服务入口为 `/embedded?chapter=Demo&page=2&question=demo-add`；表彰入口使用 `mode=stars`。
+
+**学生接入二维码**：配置课堂互动后自动启用。收起时以小浮窗显示，课件保持全宽，自动避让文字、图片、表格、logo、按钮和分隔线；放大时临时分栏。只有二维码的课件可配置 `joinQR: {origin: 'http://127.0.0.1:4281'}`，设置 `joinQR: {enabled: false}` 可关闭。使用 HTTP 预览地址，并允许该来源嵌入互动服务。
+
+播放器通过只读 `/embedded?mode=join` 同步学生地址和二维码，每5秒更新；断线时隐藏旧二维码，恢复连接后自动重试。同步不会发起题目或写入作答记录。局域网 IP 变更后，按互动服务说明使用新地址启动服务，播放器会同步服务公布的新地址。
 
 嵌入页面就绪后向父页面发送 `{type: 'classroom:ready'}`，关闭请求发送 `{type: 'classroom:close'}`；再次打开表彰时可接收 `{type: 'classroom:stars-open'}`。双方应检查消息来源与 origin，并只允许可信课件来源嵌入。配置 `chapter` 用于区分课程。
 

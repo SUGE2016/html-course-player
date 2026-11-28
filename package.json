@@ -24,7 +24,7 @@
     "build": "tsc -p classroom/tsconfig.json",
     "interactive": "npm run build && node classroom/dist/demo.js",
     "classroom": "npm run build && node classroom/dist/cli.js",
-    "test": "node tests/smoke.cjs && node classroom/test_round_controls.cjs && node classroom/test_round_review.cjs",
+    "test": "node tests/smoke.cjs && node tests/join-bridge.cjs && node --test tests/preview.test.cjs && node classroom/test_round_controls.cjs && node classroom/test_round_review.cjs",
     "test:classroom": "npm run build && node --test classroom/tests/*.test.mjs"
   },
   "dependencies": {
