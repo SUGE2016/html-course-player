@@ -1,0 +1,17 @@
+body.pptx-host{font-family:'Microsoft YaHei',sans-serif;overflow:hidden}
+.pptx-host .reveal{position:absolute;top:52px;left:0;width:100%;height:calc(100% - 120px)}
+.pptx-host .slides>section{padding:0!important;height:100%}
+.pptx-host .reveal h2{height:48px;box-sizing:border-box;margin:0;padding:4px 12px;font-size:20px;border:0;display:flex;align-items:center;color:#425b6e;overflow:hidden;gap:12px}
+.pptx-host .reveal h2>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pptx-surface{display:block;border:0;max-width:none!important;max-height:none!important;background:white}
+.lecture-zoom-active .pptx-surface{pointer-events:none}
+#pptx-actions{position:fixed;inset:0 0 auto;height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;background:white;border-bottom:1px solid #dce4ea;z-index:20;box-sizing:border-box}
+#pptx-actions button,#pptx-playback button,dialog button{font:600 13px 'Microsoft YaHei',sans-serif;border:1px solid #b8cbd9;background:white;border-radius:6px;padding:7px 10px;color:#193d56;cursor:pointer}
+#deck-name{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:auto;color:#516a7c}
+#pptx-playback{position:fixed;bottom:17px;left:220px;right:120px;display:flex;justify-content:center;align-items:center;gap:7px;font-size:12px;color:#425b6e}
+.pptx-host:has(.classroom-toolbar) #pptx-playback{left:345px}
+.lecture-zoom-active #pptx-actions,.lecture-zoom-active #pptx-playback{visibility:hidden}
+#adapter-notice{position:fixed;left:20%;bottom:78px;max-width:60%;padding:10px 14px;background:#fff3d7;border-radius:6px;z-index:60;font-size:14px}
+dialog{max-width:560px;padding:24px;border:1px solid #bdcbd5;border-radius:10px;color:#193d56}dialog::backdrop{background:#071a2c55}dialog p{line-height:1.6}dialog input{max-width:100%}
+@media(max-width:900px){#deck-name{display:none}#pptx-playback,.pptx-host:has(.classroom-toolbar) #pptx-playback{bottom:72px;left:10px;right:10px}.pptx-host .reveal{height:calc(100% - 168px)}#adapter-notice{bottom:120px}}
+@media(max-width:480px){#pptx-actions{gap:4px;padding:0 5px}#pptx-actions button{font-size:11px;padding:7px 5px}#pptx-playback{gap:3px}#pptx-playback button{padding:6px;font-size:11px}}

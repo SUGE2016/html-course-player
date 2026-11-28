@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PPTX · Course Player</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/player/vendor/reveal/reset.css"><link rel="stylesheet" href="/player/vendor/reveal/reveal.css">
+<link rel="stylesheet" href="/player/vendor/reveal/monokai.css"><link rel="stylesheet" href="/player/theme.css"><link rel="stylesheet" href="/player/controls.css">
+<link rel="stylesheet" href="/player-host.css">
+<script src="/player/vendor/reveal/reveal.js"></script><script src="/player/vendor/reveal/highlight.js"></script>
+<script type="module" src="/player-host.js"></script></head>
+<body class="pptx-host">
+<header id="pptx-actions"><button id="return">打开其他 PPTX</button><button id="settings">互动配置</button><button id="report">兼容性</button><button id="magnify">放大视窗</button><span id="deck-name"></span></header>
+<div class="reveal"><div class="slides"></div></div>
+<footer id="pptx-playback"><button id="step-back">上一步</button><button id="step-next">下一步</button><span id="step-status"></span><button id="replay">重播本页</button><button id="show-all">显示全部</button></footer>
+<p id="adapter-notice" role="status" hidden></p>
+<dialog id="settings-dialog"><h2>本课件的互动配置</h2><p>按页码关联现有题目；题目和作答记录由互动服务管理。</p><label>导入 JSON 配置 <input id="settings-file" type="file" accept=".json"></label><p id="settings-status"></p><button id="settings-clear">取消关联</button><button id="settings-close">关闭</button></dialog>
+</body></html>

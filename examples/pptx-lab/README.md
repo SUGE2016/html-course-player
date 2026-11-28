@@ -10,6 +10,25 @@ npm start
 
 打开 http://127.0.0.1:4198/ 。点击“打开示例”可查看十页虚构课件，或选择自己的 `.pptx`。旧 `.ppt` 先在本机另存为 `.pptx`。测试命令为 `npm test`。
 
+## 公共播放器入口
+
+打开 http://127.0.0.1:4198/player.html ，选择本地 PPTX 或打开示例。页面导航、搜索跳页、视窗缩放/移动和页内互动使用 `player/` 中现有的公共组件。HTML 沿用原入口与加载方式；PPTX 通过 `player/adapters/pptx.mjs` 挂载内容，动画和媒体在独立的无脚本 iframe 中运行。
+
+顶部“放大视窗”或 Alt + 点击画面进入放大；比例输入、5% 微调、拖动和方向按钮沿用公共缩放控件。方向键/空格先播放当前页动画，再翻页；公共导航中的页码和左右箭头直接切页。音视频使用原生播放控件，“重播本页”同时暂停并复位媒体。顶部“打开其他 PPTX”关闭当前文件，释放媒体并回到文件选择页。
+
+互动点单独保存在 JSON 文件中，格式参见 `interaction.example.json`：`chapter` 是题库章节 ID，`origin` 是本机教师服务地址，`points` 中每项为 `[一基页码, 题目ID, 入口文字]`。从“互动配置”导入，按钮出现在对应页的独立标题栏，不覆盖原 PPTX 内容。配置只留在当前会话；打开另一份课件时清空关联。默认不关联题库。
+
+十页示例可配合三道虚构题目运行。在仓库根目录执行：
+
+```powershell
+npm run build
+node classroom/dist/cli.js --teacher-port 4291 --student-port 4292 --data-dir outputs/pptx-shared-interaction --questions examples/pptx-lab/questions.example.json --frame-origin http://127.0.0.1:4198 --cookie-prefix pptx_shared_test
+```
+
+在公共播放器打开示例，再导入 `interaction.example.json`。第 3、5、10 页显示提问入口，使用现有的多轮作答、历史对比和课堂之星面板。学生示例地址为 http://127.0.0.1:4292/ ，账号沿用演示名册 `001` / `002`；上述命令仅供本机验证。测试记录写入被 Git 忽略的 `outputs/pptx-shared-interaction/`，不使用真实课堂数据库。
+
+宿主只向本机互动服务打开统计 iframe；原 PPTX 内容仍使用禁脚本、禁网络连接的隔离页面，文件字节不发送给互动服务。`/` 保留独立预览；`/player.html` 是公共播放器接入入口。
+
 ## 本机运行
 
 文件在浏览器内存中解压和渲染，不上传、不写入服务端、不持久保存。服务仅绑定 `127.0.0.1`，提供固定静态资源，不提供上传接口。全部运行依赖来自本地 `node_modules`；首次安装依赖需要联网。

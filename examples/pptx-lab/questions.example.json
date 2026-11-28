@@ -1,0 +1,5 @@
+[
+  {"id":"pptx-steps","chapter":"PptxDemo","page":3,"page_title":"逐条出现的内容","kind":"choice","title":"播放第一步后，当前显示了哪一条内容？","code":"","options":["提出问题","观察现象","解释原因"],"answer":0,"explanation":"第一步显示“提出问题”，后两条在继续播放时出现。"},
+  {"id":"pptx-trigger","chapter":"PptxDemo","page":5,"page_title":"点击对象显示答案","kind":"tf","title":"本页答案由“点击这里”这个对象触发显示。","code":"","options":["正确","错误"],"answer":0,"explanation":"指定对象拥有独立点击触发序列。"},
+  {"id":"pptx-video","chapter":"PptxDemo","page":10,"page_title":"内嵌视频","kind":"poll","title":"你希望先体验哪项视频操作？","code":"","options":["播放与暂停","切页后返回","从头重播"],"answer":null,"explanation":"暂停保留进度，切页停止播放，返回原页从零点待播。"}
+]
