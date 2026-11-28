@@ -8,7 +8,7 @@ const {PptxPackage}=require('@meshesha/pptxjs');
 const root=path.resolve(__dirname,'..');
 async function readPlan(xml){const {parseAnimationPlan}=await import('../animation-plan.js');return parseAnimationPlan(xml,new DOMParser());}
 function timing(xml){const body=xml.match(/<p:timing\b[\s\S]*?<\/p:timing>/)?.[0]||'';return body?'<root xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'+body+'</root>':'';}
-async function sample(){const source=fs.readFileSync(path.join(root,'sample.js'),'utf8').replace('/vendor/fflate.js',pathToFileURL(path.join(root,'node_modules/fflate/esm/browser.js')).href);const {buildSampleBytes}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));return PptxPackage.fromBytes(buildSampleBytes());}
+async function sample(){const source=fs.readFileSync(path.join(root,'sample.js'),'utf8').replace('/vendor/fflate.js',pathToFileURL(path.join(root,'node_modules/fflate/esm/browser.js')).href).replace('./sample-video.js',pathToFileURL(path.join(root,'sample-video.js')).href);const {buildSampleBytes}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));return PptxPackage.fromBytes(buildSampleBytes());}
 test('paragraphs are three separate clicks, preserving zero-based ranges',async()=>{
  const plan=await readPlan(timing((await sample()).text('ppt/slides/slide3.xml')));
  assert.equal(plan.steps.length,3);assert.equal(plan.warnings.length,0);

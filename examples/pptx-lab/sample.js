@@ -1,4 +1,5 @@
 import { zipSync, strToU8 } from '/vendor/fflate.js';
+import { SAMPLE_VIDEO_BASE64 } from './sample-video.js';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const E=12700;
 function text(id,x,y,w,h,value,size=24,color='153149',fill){
@@ -26,7 +27,7 @@ function timing(page){
 const NS='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
 const rels=entries=>'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+entries.map(([id,type,target])=>'<Relationship Id="'+id+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+type+'" Target="'+target+'"/>').join('')+'</Relationships>';
 function wave(){
- const rate=8000,length=rate*2,out=new Uint8Array(44+length*2),v=new DataView(out.buffer);
+ const rate=8000,length=rate*20,out=new Uint8Array(44+length*2),v=new DataView(out.buffer);
  function ascii(at,s){for(let i=0;i<s.length;i++)out[at+i]=s.charCodeAt(i);}
  ascii(0,'RIFF');v.setUint32(4,out.length-8,true);ascii(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ascii(36,'data');v.setUint32(40,length*2,true);
  for(let i=0;i<length;i++)v.setInt16(44+i*2,Math.sin(i/rate*2*Math.PI*440)*2500*Math.min(i/200,(length-i)/200,1),true);
@@ -34,7 +35,7 @@ function wave(){
 }
 export function buildSampleBytes(){
  const files={},put=(name,s)=>files[name]=typeof s==='string'?strToU8(s):s;
- const titles=['本地 PPTX，直接打开','图形与位置','逐条出现的内容','淡入、淡出与延迟','点击对象显示答案','多个点击目标','内嵌声音','返回与重播','从右侧飞入'];
+ const titles=['本地 PPTX，直接打开','图形与位置','逐条出现的内容','淡入、淡出与延迟','点击对象显示答案','多个点击目标','内嵌声音','返回与重播','从右侧飞入','内嵌视频'];
  put('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="wav" ContentType="audio/wav"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>'+titles.map((_,i)=>'<Override PartName="/ppt/slides/slide'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>').join('')+'</Types>');
  put('_rels/.rels',rels([['rId1','officeDocument','ppt/presentation.xml']]));
  put('ppt/presentation.xml','<?xml version="1.0" encoding="UTF-8"?><p:presentation '+NS+'><p:sldIdLst>'+titles.map((_,i)=>'<p:sldId id="'+(256+i)+'" r:id="rId'+(i+1)+'"/>').join('')+'</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>');
@@ -48,18 +49,24 @@ export function buildSampleBytes(){
   if(i===4)content+=text(3,55,175,370,100,'点击这里',28,'FFFFFF','007F85')+text(4,500,175,370,100,'答案：42',28,'007F85','E8F5F2');
   if(i===5)content+=text(3,55,165,375,100,'目标 A',28,'FFFFFF','007F85')+text(4,510,165,375,100,'目标 B',28,'FFFFFF','315A84')+text(5,55,330,375,70,'A：先观察现象',26)+text(6,510,330,375,70,'B：再解释原因',26);
   if(i===6){
-   content+=text(3,55,155,800,80,'点击声音控件，播放两秒测试音。',25);
+   content+=text(3,55,155,800,80,'20 秒提示音：播放、暂停、从头播放。',25);
    content+='<p:pic><p:nvPicPr><p:cNvPr id="4" name="Audio"/><p:cNvPicPr/><p:nvPr><a:audioFile r:link="audio1"/></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="image1"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="'+55*E+'" y="'+280*E+'"/><a:ext cx="'+800*E+'" cy="'+90*E+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
    put('ppt/slides/_rels/slide7.xml.rels',rels([['audio1','audio','../media/test.wav'],['image1','image','../media/poster.png']]));
   }
   if(i===7)content+=text(3,55,160,800,70,'试试方向键、页码跳转和全屏。',28)+text(4,55,275,800,100,'关闭课件会释放本次预览。\n原文件不会被修改。',25,'007F85');
   if(i===8)content+=text(3,520,180,330,130,'从右侧飞入\n0.5 秒后到达这里',28,'FFFFFF','007F85')+text(4,55,405,800,70,'点击下一步；重播后可再次观察。',22);
+  if(i===9){
+   content+='<p:pic><p:nvPicPr><p:cNvPr id="3" name="Video"/><p:cNvPicPr/><p:nvPr><a:videoFile r:link="video1"/></p:nvPr></p:nvPicPr><p:blipFill><a:blip r:embed="image1"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="'+190*E+'" y="'+125*E+'"/><a:ext cx="'+580*E+'" cy="'+326.25*E+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
+   content+=text(4,55,475,850,40,'20 秒动态图与提示音 · 切页停止，返回后从头播放',18,'708694');
+   put('ppt/slides/_rels/slide10.xml.rels',rels([['video1','video','../media/test.mp4'],['image1','image','../media/poster.png']]));
+  }
   const t=(i>=2&&i<=5)||i===8?timing(i):'';
   put('ppt/slides/slide'+(i+1)+'.xml','<?xml version="1.0" encoding="UTF-8"?><p:sld '+NS+'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+content+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>'+t+'</p:sld>');
  });
  put('ppt/media/test.wav',wave());
+ put('ppt/media/test.mp4',Uint8Array.from(atob(SAMPLE_VIDEO_BASE64),c=>c.charCodeAt(0)));
  put('ppt/media/poster.png',Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='),c=>c.charCodeAt(0)));
- put('[Content_Types].xml',new TextDecoder().decode(files['[Content_Types].xml']).replace('</Types>','<Default Extension="png" ContentType="image/png"/></Types>'));
+ put('[Content_Types].xml',new TextDecoder().decode(files['[Content_Types].xml']).replace('</Types>','<Default Extension="png" ContentType="image/png"/><Default Extension="mp4" ContentType="video/mp4"/></Types>'));
  return zipSync(files,{level:6});
 }
 export function buildSample(){return new File([buildSampleBytes()],'本地播放示例.pptx',{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'});}

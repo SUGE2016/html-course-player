@@ -6,6 +6,7 @@
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.spinner{animation:none}}
 .canvas{display:flex;align-items:flex-start;justify-content:flex-start}
 .canvas iframe{margin:auto}
+.media-bar{flex:none;background:#fff;border-top:1px solid var(--line);padding:8px 20px}.media-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}.media-row+ .media-row{margin-top:8px}.media-row button{font-size:12px;padding:5px 10px}.media-row span{color:var(--muted);font-variant-numeric:tabular-nums}
 .animation-bar{flex:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 20px;background:#eaf5f2;border-top:1px solid #c7dfd9;font-size:12px}
 .animation-bar>span{font-weight:650;color:#006c70;min-width:80px}
 .animation-bar>div{display:flex;gap:6px;flex-wrap:wrap}.animation-bar button{font-size:12px;padding:6px 10px}

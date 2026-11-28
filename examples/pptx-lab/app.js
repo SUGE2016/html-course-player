@@ -1,14 +1,17 @@
 import { buildSample } from './sample.js';
 import { parseAnimationPlan } from './animation-plan.js';
 import { AnimationPlayer } from './animation-player.js';
+import { SlideMedia } from './media-player.js';
 const $=id=>document.getElementById(id);
 let deck=null,index=0,zoom=1,worker=null,timeout=null,job=0,objectUrls=[],activeFile=null,frameSerial=0;
 let animation=null;
+let slideMedia=null;
+function stopSlideMedia(){slideMedia?.destroy();slideMedia=null;$('media-bar').replaceChildren();$('media-bar').hidden=true;}
 const MAX_FILE=64*1024*1024;
 function toast(text){$('message').textContent=text;$('message').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('message').hidden=true,9000);}
 function stopJob(){job++;worker?.terminate();worker=null;clearTimeout(timeout);if($('loading').open)$('loading').close();}
 function freeMedia(){objectUrls.forEach(url=>URL.revokeObjectURL(url));objectUrls=[];}
-function showEmpty(){animation?.destroy();animation=null;stopJob();freeMedia();deck=null;activeFile=null;frameSerial++;$('slide-frame').srcdoc='';$('workspace').hidden=true;$('empty').hidden=false;document.body.classList.remove('loaded');$('file').value='';}
+function showEmpty(){stopSlideMedia();animation?.destroy();animation=null;stopJob();freeMedia();deck=null;activeFile=null;frameSerial++;$('slide-frame').srcdoc='';$('workspace').hidden=true;$('empty').hidden=false;document.body.classList.remove('loaded');$('file').value='';}
 function showLoading(){if(!$('loading').open)$('loading').showModal();$('loading-label').textContent='正在读取本地文件';$('progress-text').textContent='文件不会上传';$('progress').removeAttribute('value');}
 async function openFile(file){
  if(!file)return;
@@ -30,7 +33,7 @@ async function openFile(file){
     $('progress').value=data.total?data.done/data.total*100:0;
    }else if(data.type==='error'){stopJob();toast('打开失败：'+data.message);}
    else if(data.type==='result'){
-    freeMedia();deck=data.payload;activeFile={name:file.name,size:file.size};
+    stopSlideMedia();freeMedia();deck=data.payload;activeFile={name:file.name,size:file.size};
     for(const media of deck.media){
       const url=URL.createObjectURL(media.blob);objectUrls.push(url);
       for(const slide of deck.slides)slide.html=slide.html.split(media.url).join(url);
@@ -97,7 +100,7 @@ function sanitize(doc,html){
  return template.content;
 }
 function showSlide(next){
- if(!deck)return;animation?.destroy();animation=null;index=Math.max(0,Math.min(deck.slides.length-1,next));frameSerial++;
+ if(!deck)return;stopSlideMedia();animation?.destroy();animation=null;index=Math.max(0,Math.min(deck.slides.length-1,next));frameSerial++;
  $('animation-bar').hidden=true;
  const serial=frameSerial,s=deck.slides[index];
  $('page-number').value=index+1;$('prev').disabled=index===0;$('next').disabled=index===deck.slides.length-1;
@@ -126,11 +129,26 @@ function showSlide(next){
    if(e.target.closest('audio,video,input,button,[role="button"]')||doc.getSelection()?.toString())return;
    advance();
   });
-  doc.querySelectorAll('audio,video').forEach(media=>media.addEventListener('error',()=>toast('本页媒体无法解码，请在本机检查格式。')));
+  mountMedia(doc);
   fit();
  };
  frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; style-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src \'none\'; frame-src \'none\'; object-src \'none\'; form-action \'none\'; base-uri \'none\'"></head><body></body></html>';
  fit();
+}
+function mountMedia(doc){
+ const media=[...doc.querySelectorAll('audio,video')],rows=new Map();
+ const time=value=>Number.isFinite(value)?Math.floor(value/60)+':'+String(Math.floor(value%60)).padStart(2,'0'):'--:--';
+ const update=el=>{const row=rows.get(el);if(!row)return;row.toggle.textContent=el.paused||el.ended?'播放':'暂停';row.status.textContent=(el.error?'无法解码':el.ended?'已结束':el.paused?'已暂停':'播放中')+' · '+time(el.currentTime)+' / '+time(el.duration);};
+ slideMedia=new SlideMedia(media,update,toast);
+ media.forEach((el,i)=>{
+  const row=document.createElement('div'),label=document.createElement('strong'),toggle=document.createElement('button'),replay=document.createElement('button'),status=document.createElement('span');
+  row.className='media-row';label.textContent=(el.localName==='video'?'视频':'音频')+' '+(i+1);
+  toggle.type=replay.type='button';toggle.setAttribute('aria-label',label.textContent+' 播放或暂停');
+  replay.textContent='从头播放';replay.setAttribute('aria-label',label.textContent+' 从头播放');
+  toggle.onclick=()=>slideMedia?.toggle(el);replay.onclick=()=>slideMedia?.play(el,true);
+  rows.set(el,{toggle,status});row.append(label,toggle,replay,status);$('media-bar').append(row);update(el);
+ });
+ $('media-bar').hidden=!media.length;
 }
 function fit(){
  if(!deck)return;
@@ -158,7 +176,7 @@ $('close').onclick=showEmpty;
 $('prev').onclick=()=>showSlide(index-1);$('next').onclick=()=>showSlide(index+1);
 function advance(){if(!animation?.next()&&index<deck.slides.length-1)showSlide(index+1);}
 $('animation-next').onclick=()=>animation?.next();$('animation-prev').onclick=()=>animation?.previous();
-$('animation-replay').onclick=()=>animation?.reset();
+$('animation-replay').onclick=()=>{slideMedia?.reset();animation?.reset();};
 $('animation-all').onclick=()=>{if(animation?.all)animation.reset();else animation?.showAll();};
 const jumpToPage=()=>{const v=Number($('page-number').value);if(Number.isFinite(v))showSlide(Math.round(v)-1);};
 $('page-number').onchange=jumpToPage;
@@ -176,4 +194,4 @@ document.addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Fil
 document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault();});
 document.addEventListener('dragleave',()=>{depth=Math.max(0,depth-1);if(!depth)$('drag-layer').hidden=true;});
 document.addEventListener('drop',e=>{e.preventDefault();depth=0;$('drag-layer').hidden=true;openFile(e.dataTransfer?.files[0]);});
-window.addEventListener('pagehide',()=>{animation?.destroy();stopJob();freeMedia();});
+window.addEventListener('pagehide',()=>{stopSlideMedia();animation?.destroy();stopJob();freeMedia();});

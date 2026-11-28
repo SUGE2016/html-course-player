@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..');
 
 async function fixture(){
  const file=path.join(root,'sample.js');
- const source=fs.readFileSync(file,'utf8').replace('/vendor/fflate.js',pathToFileURL(path.join(root,'node_modules/fflate/esm/browser.js')).href);
+ const source=fs.readFileSync(file,'utf8').replace('/vendor/fflate.js',pathToFileURL(path.join(root,'node_modules/fflate/esm/browser.js')).href).replace('./sample-video.js',pathToFileURL(path.join(root,'sample-video.js')).href);
  const sample=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
  return sample.buildSampleBytes();
 }
@@ -23,15 +23,17 @@ function parse(bytes){
  context.onmessage({data:{bytes}});
  return messages.at(-1);
 }
-test('sample: nine ordered slides, animation metadata and embedded audio',async()=>{
+test('sample: ten ordered slides, animations and embedded audio/video blobs',async()=>{
  const result=parse(await fixture());
  assert.equal(result.type,'result',result.message);
- assert.equal(result.payload.slides.length,9);
+ assert.equal(result.payload.slides.length,10);
  assert.ok(result.payload.width>0 && result.payload.height>0);
  assert.equal(result.payload.slides.filter(s=>s.timingXml).length,5);
  assert.ok(result.payload.slides.every(s=>!s.error));
  assert.match(result.payload.slides[6].html,/<audio/);
  assert.ok(result.payload.media.some(m=>m.blob.type.startsWith('audio/')));
+ assert.match(result.payload.slides[9].html,/<video/);
+ assert.ok(result.payload.media.some(m=>m.blob.type==='video/mp4'));
 });
 test('invalid ZIP is rejected',()=>assert.equal(parse(new Uint8Array([1,2,3,4])).type,'error'));
 test('macro parts are rejected before rendering',async()=>{
