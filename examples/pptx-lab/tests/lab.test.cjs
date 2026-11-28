@@ -18,7 +18,7 @@ function parse(bytes){
  const context=vm.createContext({Uint8Array,Uint16Array,Uint32Array,Int32Array,ArrayBuffer,DataView,TextDecoder,TextEncoder,Blob,URL:class extends URL {},performance,atob,btoa,console,setTimeout,clearTimeout});
  context.self=context;
  context.postMessage=m=>messages.push(m);
- context.importScripts=()=>vm.runInContext(fs.readFileSync(path.join(root,'node_modules/@meshesha/pptxjs/dist/pptxjs.umd.js'),'utf8'),context);
+ context.importScripts=src=>vm.runInContext(fs.readFileSync(path.join(root,src==='/zip-guard.js'?'zip-guard.js':'node_modules/@meshesha/pptxjs/dist/pptxjs.umd.js'),'utf8'),context);
  vm.runInContext(fs.readFileSync(path.join(root,'worker.js'),'utf8'),context);
  context.onmessage({data:{bytes}});
  return messages.at(-1);

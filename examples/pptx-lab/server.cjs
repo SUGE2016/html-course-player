@@ -7,6 +7,7 @@ const routes = new Map([
   ['/player.html','index.html'], ['/player-host.html','player-host.html'],
   ['/player-host.js','player-host.js'], ['/player-host.css','player-host.css'],
   ['/player-settings.js','player-settings.js'], ['/shared-player.js','shared-player.js'],
+  ['/zip-guard.js','zip-guard.js'], ['/player-keys.js','player-keys.js'],
   ['/styles.css','styles.css'], ['/worker.js','worker.js'], ['/sample.js','sample.js'],
   ['/animation-plan.js','animation-plan.js'], ['/animation-player.js','animation-player.js'],
   ['/fly-motion.js','fly-motion.js'],

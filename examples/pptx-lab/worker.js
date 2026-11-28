@@ -1,9 +1,11 @@
 importScripts('/vendor/pptxjs.umd.js');
+importScripts('/zip-guard.js');
 // The worker can load bundled scripts; its CSP prohibits fetch/XHR/WebSocket.
 const MAX_BYTES = 256 * 1024 * 1024;
 self.onmessage = event => {
  try {
   const started=performance.now();
+  PptxZipGuard.inspect(event.data.bytes,{maxBytes:MAX_BYTES,maxEntries:12000});
   const media=[];
   URL.createObjectURL = blob => {const url='blob:pptx-lab-pending-'+media.length;media.push({url,blob});return url;};
   const pkg=PPTXjs.PptxPackage.fromBytes(event.data.bytes,{maxUncompressedSize:MAX_BYTES,maxEntries:12000});

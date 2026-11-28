@@ -2,6 +2,7 @@ import {PptxAdapter} from '/player/adapters/pptx.mjs';
 import {AnimationPlayer} from './animation-player.js';
 import {SlideMedia} from './media-player.js';
 import {validateSettings} from './player-settings.js';
+import {presentationAction,restoreNavigationFocus} from './player-keys.js';
 const $ = id => document.getElementById(id);
 let adapter, deck, settings, mounted = false, index = 0, active = true;
 const send = (type, extra = {}) => parent.postMessage({type,...extra}, location.origin);
@@ -11,11 +12,12 @@ function canAdvance() {return active && !document.documentElement.classList.cont
 function next() {if(canAdvance()&&!adapter.next())Reveal.next();}
 function previous() {if(canAdvance()&&!adapter.previous())Reveal.prev();}
 function key(event) {
-  if(event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.target.closest('input,textarea,select,button,audio,video,[role="button"]') || !canAdvance())return;
-  if(['ArrowRight','PageDown',' '].includes(event.key)){event.preventDefault();event.stopImmediatePropagation();next();}
-  else if(['ArrowLeft','PageUp'].includes(event.key)){event.preventDefault();event.stopImmediatePropagation();previous();}
-  else if(['Home','End'].includes(event.key)){event.preventDefault();event.stopImmediatePropagation();Reveal.slide(event.key==='Home'?0:deck.slides.length-1);}
-  else if(event.view!==window && event.key.toLowerCase()==='g'){event.preventDefault();CoursePlayer.openNavigation();}
+  const action=presentationAction(event,canAdvance());
+  if(!action || action==='navigation'&&event.view===window)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  if(action==='next')next();else if(action==='previous')previous();
+  else if(action==='first'||action==='last')Reveal.slide(action==='first'?0:deck.slides.length-1);
+  else if(action==='navigation')CoursePlayer.openNavigation();
 }
 function mount() {
   index=Reveal.getIndices().h;
@@ -38,6 +40,10 @@ window.addEventListener('message', async event => {
     }
     window.COURSE_CONFIG={title:data.title,chapter:settings?.chapter,reveal:{width:deck.width,height:deck.height+48,transition:'none',keyboard:false,zoomKey:'alt'},plugins:settings?{classroom:{origin:settings.origin,points:settings.points},joinQR:{enabled:false}}:{}};
     await script('/player/player.js');
+    const root=document.querySelector('.reveal'),navigation=$('jump-panel');root.tabIndex=-1;
+    const focusObserver=new MutationObserver(()=>restoreNavigationFocus(document,root,navigation));
+    focusObserver.observe(navigation,{attributes:true,attributeFilter:['class']});
+    window.addEventListener('pagehide',()=>focusObserver.disconnect(),{once:true});
     await script('/player/plugins/zoom-controls.js');
     if(settings)await script('/player/plugins/classroom.js');
     adapter=new PptxAdapter({deck,AnimationPlayer,SlideMedia,onWarning:notice,onKey:key,onClick:next,onZoom:magnify,onState:state=>{
