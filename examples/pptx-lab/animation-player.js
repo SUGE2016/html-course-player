@@ -1,4 +1,5 @@
 // Runs in the trusted parent. The slide iframe keeps script-src 'none'.
+import { flyFrames } from './fly-motion.js';
 export class AnimationPlayer{
  constructor(board,plan,onChange=()=>{},onWarning=()=>{}){
   this.board=board;this.plan=plan;this.onChange=onChange;this.onWarning=onWarning;
@@ -37,16 +38,28 @@ export class AnimationPlayer{
  initial(){
   this.restore();const seen=new Set();
   for(const e of [...this.automatic,...this.steps.flat(),...this.triggers.flatMap(g=>g.steps.flat())]){
-   for(const el of e.elements){if(!seen.has(el)){seen.add(el);if(['appear','fade-in'].includes(e.kind))this.visible(el,false);}}
+   for(const el of e.elements){if(!seen.has(el)){seen.add(el);if(['appear','fade-in','fly-in'].includes(e.kind))this.visible(el,false);}}
   }
  }
  apply(effect,instant=false){
-  const show=['appear','fade-in'].includes(effect.kind);
+  const show=['appear','fade-in','fly-in'].includes(effect.kind);
+  let flight=null;
+  if(effect.kind==='fly-in'&&!instant){
+   try{
+    const stage=this.board.getBoundingClientRect();
+    const slideWidth=parseFloat(this.board.style.width),slideHeight=parseFloat(this.board.style.height);
+    const rects=effect.elements.flatMap(el=>{const r=el.getBoundingClientRect();return r.width&&r.height?[r]:[...el.querySelectorAll('*')].map(c=>c.getBoundingClientRect()).filter(r=>r.width&&r.height);});
+    if(!rects.length||!stage.width||!stage.height)throw new Error('Missing geometry');
+    const left=Math.min(...rects.map(r=>r.left)),right=Math.max(...rects.map(r=>r.right)),top=Math.min(...rects.map(r=>r.top)),bottom=Math.max(...rects.map(r=>r.bottom));
+    flight=flyFrames(effect.motion,{x:(left-stage.left)*slideWidth/stage.width,y:(top-stage.top)*slideHeight/stage.height,width:(right-left)*slideWidth/stage.width,height:(bottom-top)*slideHeight/stage.height,slideWidth,slideHeight});
+   }catch{this.onWarning('飞入目标 '+effect.target+' 的位置无法计算，当前直接出现。');}
+  }
   for(const el of effect.elements){
-   if(instant||!effect.kind.startsWith('fade')||effect.duration===0||typeof el.animate!=='function'||matchMedia('(prefers-reduced-motion: reduce)').matches){this.visible(el,show);continue;}
+   if(instant||(!effect.kind.startsWith('fade')&&!flight)||effect.duration===0||typeof el.animate!=='function'||matchMedia('(prefers-reduced-motion: reduce)').matches){this.visible(el,show);continue;}
    // Opacity on display:contents has no paint effect; targets are its rendered children.
    this.visible(el,true);const old=this.original.get(el);const opacity=old.opacity||'1';
-   const anim=el.animate([{opacity:show?0:opacity},{opacity:show?opacity:0}],{duration:effect.duration,easing:'linear',fill:'forwards'});
+   // The separate translate property preserves the source rotation/scale transform.
+   const anim=el.animate(flight||[{opacity:show?0:opacity},{opacity:show?opacity:0}],{duration:effect.duration,easing:'linear',fill:'forwards'});
    this.animations.add(anim);const epoch=this.epoch;
    anim.onfinish=()=>{if(epoch!==this.epoch||this.dead)return;this.visible(el,show);this.animations.delete(anim);anim.cancel();};
   }

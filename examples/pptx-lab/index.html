@@ -20,7 +20,7 @@
   <p class="intro">拖入 PPTX，直接查看页面、图形和内嵌媒体。</p>
   <button id="drop-open" class="drop-zone"><span class="file-symbol">PPTX</span><strong>拖入课件，或点击选择文件</strong><span>支持 .pptx · 最大 64 MB</span></button>
   <div class="capabilities"><div><b>01</b><strong>本地打开</strong><p>文件只在当前浏览器会话中读取</p></div><div><b>02</b><strong>原页预览</strong><p>保留页序，支持快速跳页和全屏</p></div><div><b>03</b><strong>差异提示</strong><p>含动画、外链或特殊对象的页面可定位</p></div></div>
-  <p class="subtle">旧版 .ppt 请先在本机另存为 .pptx。支持逐条出现、淡入淡出与对象点击触发。</p>
+  <p class="subtle">旧版 .ppt 请先在本机另存为 .pptx。支持逐条出现、淡入淡出、飞入与对象点击触发。</p>
 </section>
 <section id="workspace" class="workspace" hidden>
   <aside class="sidebar">
@@ -48,7 +48,7 @@
 <div id="message" role="alert" class="message" hidden></div>
 <div id="drag-layer" hidden><strong>松开鼠标，打开本地 PPTX</strong><span>文件不会上传</span></div>
 <dialog id="loading"><span class="spinner"></span><h2 id="loading-label">正在读取本地文件</h2><p id="progress-text">解析在独立线程中进行</p><progress id="progress" max="100"></progress><button id="cancel" class="secondary">取消打开</button></dialog>
-<dialog id="report"><div class="report-header"><div><div class="eyebrow">COMPATIBILITY</div><h2>兼容性检查</h2></div><button id="report-close" class="icon-button" aria-label="关闭兼容性面板">×</button></div><p class="report-intro">支持出现、消失、淡入淡出、段落逐步显示和对象点击触发。其他入场/退场效果按原顺序以出现/消失替代，具体差异列在下方。</p><div id="report-summary"></div><div id="report-list"></div><p class="subtle">字体、复杂版式与高级动画仍需对照原件。</p></dialog>
+<dialog id="report"><div class="report-header"><div><div class="eyebrow">COMPATIBILITY</div><h2>兼容性检查</h2></div><button id="report-close" class="icon-button" aria-label="关闭兼容性面板">×</button></div><p class="report-intro">支持出现、消失、淡入淡出、常见直线飞入、段落逐步显示和对象点击触发。其他入场/退场效果按原顺序以出现/消失替代，具体差异列在下方。</p><div id="report-summary"></div><div id="report-list"></div><p class="subtle">字体、复杂版式与高级动画仍需对照原件。</p></dialog>
 <footer id="footnote"><span>无云端转换 · 无后台保存</span><span>PPTXjs 2.0.0 · <a href="/vendor/PPTXjs-LICENSE" target="_blank" rel="noopener">MIT</a></span></footer>
 </body>
 </html>

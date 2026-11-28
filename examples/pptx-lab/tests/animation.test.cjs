@@ -68,5 +68,41 @@ test('local original course files: paragraph builds and exit fade', {skip:!priva
  assert.equal(ch3.steps.length,7);assert.deepEqual(ch3.steps.map(s=>s.effects[0].paragraph.start),[0,1,2,3,4,5,6]);assert.ok(ch3.steps.every(s=>s.effects[0].target==='3'));assert.equal(ch3.warnings.length,0);
  const ch2=await readPlan(read('【49】Linux 应用编程 ch2.pptx',48));assert.equal(ch2.steps.length,5);assert.equal(ch2.warnings.length,0);
  const ch6=await readPlan(read('【49】Linux 应用编程 ch6.pptx',26));assert.equal(ch6.steps.length,1);assert.equal(ch6.steps[0].effects[0].target,'50');assert.equal(ch6.steps[0].effects[0].kind,'fade-out');assert.equal(ch6.steps[0].effects[0].duration,500);assert.equal(ch6.warnings.length,0);
- const ch1=await readPlan(read('【24】Linux 应用编程 ch1.pptx',16));assert.equal(ch1.steps[0].effects[0].kind,'appear');assert.equal(ch1.warnings.length,1);
+ const ch1=await readPlan(read('【24】Linux 应用编程 ch1.pptx',16));const flight=ch1.steps[0].effects[0];assert.equal(flight.kind,'fly-in');assert.equal(flight.target,'4098');assert.equal(flight.duration,500);assert.equal(flight.motion.x.from,'1+#ppt_w/2');assert.equal(flight.motion.x.to,'#ppt_x');assert.equal(flight.motion.y.from,'#ppt_y');assert.equal(ch1.warnings.length,0);
+});
+
+test('fly preserves source coordinates and duration; complex coordinates fall back visibly',async()=>{
+ const xml=timing((await sample()).text('ppt/slides/slide9.xml'));
+ const plan=await readPlan(xml),e=plan.steps[0].effects[0];
+ assert.equal(e.kind,'fly-in');assert.equal(e.duration,500);assert.equal(e.motion.x.from,'1+#ppt_w/2');assert.equal(plan.warnings.length,0);
+ const complex=await readPlan(xml.replace('1+#ppt_w/2','evil(#ppt_w)'));
+ assert.equal(complex.steps[0].effects[0].kind,'appear');assert.equal(complex.warnings.length,1);
+});
+test('coordinate parser allows arithmetic only',async()=>{
+ const {coordinate}=await import('../fly-motion.js');const vars={'#ppt_w':.4,'#ppt_h':.2,'#ppt_x':.5,'#ppt_y':.5};
+ assert.equal(coordinate('1 + #ppt_w / 2',vars),1.2);assert.equal(coordinate('-(#ppt_h / 2)',vars),-.1);
+ for(const bad of ['alert(1)','globalThis.x=1','1/0','#unknown','1;2','((1)','1e309',''])assert.throws(()=>coordinate(bad,vars));
+});
+test('fly from each edge and a corner ends at original position',async()=>{
+ const {flyFrames}=await import('../fly-motion.js');const box={x:600,y:150,width:300,height:200,slideWidth:960,slideHeight:540};
+ for(const [x,y,expected] of [['1+#ppt_w/2','#ppt_y','360px 0px'],['-#ppt_w/2','#ppt_y','-900px 0px'],['#ppt_x','-#ppt_h/2','0px -350px'],['#ppt_x','1+#ppt_h/2','0px 390px'],['1+#ppt_w/2','-#ppt_h/2','360px -350px']]){
+  const frames=flyFrames({x:{from:x,to:'#ppt_x'},y:{from:y,to:'#ppt_y'}},box);
+  assert.equal(frames[0].translate,expected);assert.equal(frames[1].translate,'0px 0px');
+ }
+});
+
+test('fly playback preserves source transform and cancels on replay',async()=>{
+ const e={...entry('3','fly-in',0,500),motion:{x:{from:'1+#ppt_w/2',to:'#ppt_x'},y:{from:'#ppt_y',to:'#ppt_y'}}};
+ const {controller:c,elements}=await player(planFor([e]));
+ c.board.style={width:'960px',height:'540px'};c.board.getBoundingClientRect=()=>({left:0,top:0,width:480,height:270});
+ const animations=[];const before=global.matchMedia;global.matchMedia=()=>({matches:false});
+ try{
+  for(const el of elements.get('3').children){
+   el.style.transform='rotate(20deg)';el.getBoundingClientRect=()=>({left:300,top:75,right:450,bottom:175,width:150,height:100});
+   el.animate=(frames,options)=>{const a={frames,options,cancelled:false,cancel(){this.cancelled=true;}};animations.push(a);return a;};
+  }
+  c.next();assert.equal(animations.length,3);assert.equal(animations[0].frames[0].translate,'360px 0px');assert.equal(animations[0].options.duration,500);
+  assert.equal(elements.get('3').children[0].style.transform,'rotate(20deg)');
+  c.reset();assert.ok(animations.every(a=>a.cancelled));assert.equal(elements.get('3').children[0].style.visibility,'hidden');
+ }finally{c.destroy();if(before===undefined)delete global.matchMedia;else global.matchMedia=before;}
 });

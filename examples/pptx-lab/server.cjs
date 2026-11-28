@@ -6,6 +6,7 @@ const routes = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'], ['/app.js','app.js'],
   ['/styles.css','styles.css'], ['/worker.js','worker.js'], ['/sample.js','sample.js'],
   ['/animation-plan.js','animation-plan.js'], ['/animation-player.js','animation-player.js'],
+  ['/fly-motion.js','fly-motion.js'],
   ['/vendor/pptxjs.umd.js','node_modules/@meshesha/pptxjs/dist/pptxjs.umd.js'],
   ['/vendor/fflate.js','node_modules/fflate/esm/browser.js'],
   ['/vendor/PPTXjs-LICENSE','node_modules/@meshesha/pptxjs/LICENSE'],

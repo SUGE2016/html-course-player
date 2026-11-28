@@ -1,4 +1,5 @@
 // OOXML timing -> a small, explicit playback model. No file-provided code runs.
+import { coordinate } from './fly-motion.js';
 const children=n=>Array.from(n?.childNodes||[]).filter(x=>x.nodeType===1);
 const named=(n,name)=>children(n).filter(x=>x.localName===name);
 const child=(n,name)=>named(n,name)[0];
@@ -24,6 +25,7 @@ export function parseAnimationPlan(xml,parser=new DOMParser()){
   let kind=cls==='exit'?'disappear':'appear';
   if(fades.length)kind=attr(fades[0],'transition')==='out'?'fade-out':'fade-in';
   else if(preset==='10'&&['entr','exit'].includes(cls))kind=cls==='exit'?'fade-out':'fade-in';
+  else if(preset==='2'&&cls==='entr')kind='fly-in';
   else if(!['entr','exit',''].includes(cls)){warn('含尚未支持的强调或路径效果，保留该对象的静态状态。');return [];}
   else if(preset&&preset!=='1')warn('含尚未支持的动画（'+cls+' / '+preset+'），按原顺序以出现或消失替代。');
   const targets=new Map();
@@ -38,6 +40,34 @@ export function parseAnimationPlan(xml,parser=new DOMParser()){
    targets.set(key,{target:id,paragraph,kind,start,duration:kind.startsWith('fade')?500:0});
   }
   if(fades.length){const duration=attr(child(child(fades[0],'cBhvr'),'cTn'),'dur');if(duration&&duration!=='indefinite')for(const t of targets.values())t.duration=clock(duration);}
+  if(kind==='fly-in')for(const target of targets.values()){
+   try{
+    if(Number(attr(n,'accel'))||Number(attr(n,'decel')))throw new Error('Nonlinear fly timing');
+    const axes={};let duration=null;
+    for(const anim of descendants(n,'anim')){
+     const bhvr=child(anim,'cBhvr'),sp=child(child(bhvr,'tgtEl'),'spTgt');
+     if(attr(sp,'spid')!==target.target)continue;
+     const axis=descendants(bhvr,'attrName')[0]?.textContent;
+     if(!['ppt_x','ppt_y'].includes(axis))throw new Error('Extra fly property');
+     const calc=attr(anim,'calcmode')||attr(anim,'calcMode');if(calc&&calc!=='lin')throw new Error('Nonlinear fly');
+     const tn=child(bhvr,'cTn');
+     if(delay(tn)||attr(tn,'autoRev')==='1'||attr(tn,'repeatCount')||attr(tn,'repeatDur')||Number(attr(tn,'accel'))||Number(attr(tn,'decel')))throw new Error('Complex fly timing');
+     const points=named(child(anim,'tavLst'),'tav');
+     if(points.length!==2||attr(points[0],'tm')!=='0'||attr(points[1],'tm')!=='100000'||points.some(p=>attr(p,'fmla')))throw new Error('Complex fly coordinates');
+     const values=points.map(p=>attr(children(child(p,'val'))[0],'val'));
+     for(const value of values)coordinate(value,{'#ppt_x':.5,'#ppt_y':.5,'#ppt_w':.2,'#ppt_h':.2});
+     if(values[1]!=='#'+axis)throw new Error('Fly endpoint is not original position');
+     axes[axis.slice(-1)]={from:values[0],to:values[1]};
+     const raw=attr(tn,'dur');if(!/^\d+$/.test(raw)||Number(raw)>60000)throw new Error('Unsupported fly duration');
+     if(duration!==null&&duration!==Number(raw))throw new Error('Different axis durations');duration=Number(raw);
+    }
+    if(!axes.x||!axes.y||target.paragraph)throw new Error('Incomplete fly coordinates');
+    target.motion=axes;target.duration=duration;
+   }catch{
+    target.kind='appear';target.duration=0;
+    warn('含复杂飞入坐标或时序，当前按原顺序直接出现。');
+   }
+  }
   if(!targets.size)warn('有动画对象未能识别，保留静态画面。');
   return [...targets.values()];
  }

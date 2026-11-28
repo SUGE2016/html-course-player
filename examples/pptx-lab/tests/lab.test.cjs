@@ -23,12 +23,12 @@ function parse(bytes){
  context.onmessage({data:{bytes}});
  return messages.at(-1);
 }
-test('sample: eight ordered slides, animation notices and embedded audio',async()=>{
+test('sample: nine ordered slides, animation metadata and embedded audio',async()=>{
  const result=parse(await fixture());
  assert.equal(result.type,'result',result.message);
- assert.equal(result.payload.slides.length,8);
+ assert.equal(result.payload.slides.length,9);
  assert.ok(result.payload.width>0 && result.payload.height>0);
- assert.equal(result.payload.slides.filter(s=>s.timingXml).length,4);
+ assert.equal(result.payload.slides.filter(s=>s.timingXml).length,5);
  assert.ok(result.payload.slides.every(s=>!s.error));
  assert.match(result.payload.slides[6].html,/<audio/);
  assert.ok(result.payload.media.some(m=>m.blob.type.startsWith('audio/')));

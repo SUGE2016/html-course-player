@@ -7,10 +7,11 @@ function text(id,x,y,w,h,value,size=24,color='153149',fill){
 }
 function timing(page){
  let id=1;
- const effect=(target,{fade=false,out=false,paragraph=null,delay=0,type='clickEffect'}={})=>{
+ const effect=(target,{fade=false,fly=false,out=false,paragraph=null,delay=0,type='clickEffect'}={})=>{
   const tgt='<p:tgtEl><p:spTgt spid="'+target+'">'+(paragraph===null?'':'<p:txEl><p:pRg st="'+paragraph+'" end="'+paragraph+'"/></p:txEl>')+'</p:spTgt></p:tgtEl>';
   const behavior='<p:cBhvr><p:cTn id="'+id+++'" dur="'+(fade?500:1)+'" fill="hold"/>'+tgt+'</p:cBhvr>';
-  return '<p:par><p:cTn id="'+id+++'" presetID="'+(fade?10:1)+'" presetClass="'+(out?'exit':'entr')+'" nodeType="'+type+'" fill="hold"><p:stCondLst><p:cond delay="'+delay+'"/></p:stCondLst><p:childTnLst>'+(fade?'<p:animEffect transition="'+(out?'out':'in')+'" filter="fade">'+behavior+'</p:animEffect>':'<p:set>'+behavior+'<p:to><p:strVal val="'+(out?'hidden':'visible')+'"/></p:to></p:set>')+'</p:childTnLst></p:cTn></p:par>';
+  const movement=fly?['x','y'].map(axis=>'<p:anim calcmode="lin" valueType="num"><p:cBhvr additive="base"><p:cTn id="'+id+++'" dur="500" fill="hold"/>'+tgt+'<p:attrNameLst><p:attrName>ppt_'+axis+'</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="'+(axis==='x'?'1+#ppt_w/2':'#ppt_y')+'"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="#ppt_'+axis+'"/></p:val></p:tav></p:tavLst></p:anim>').join(''):'';
+  return '<p:par><p:cTn id="'+id+++'" presetID="'+(fly?2:fade?10:1)+'" presetClass="'+(out?'exit':'entr')+'" nodeType="'+type+'" fill="hold"><p:stCondLst><p:cond delay="'+delay+'"/></p:stCondLst><p:childTnLst>'+(fade?'<p:animEffect transition="'+(out?'out':'in')+'" filter="fade">'+behavior+'</p:animEffect>':'<p:set>'+behavior+'<p:to><p:strVal val="'+(out?'hidden':'visible')+'"/></p:to></p:set>')+movement+'</p:childTnLst></p:cTn></p:par>';
  };
  const group=(effects,interactive)=>'<p:par><p:cTn id="'+id+++'" fill="hold"><p:stCondLst><p:cond delay="'+(interactive?'0':'indefinite')+'"/></p:stCondLst><p:childTnLst>'+effects+'</p:childTnLst></p:cTn></p:par>';
  const sequence=(groups,trigger)=>'<p:seq concurrent="1" nextAc="seek"><p:cTn id="'+id+++'" nodeType="'+(trigger?'interactiveSeq':'mainSeq')+'" dur="indefinite">'+(trigger?'<p:stCondLst><p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="'+trigger+'"/></p:tgtEl></p:cond></p:stCondLst>':'')+'<p:childTnLst>'+groups+'</p:childTnLst></p:cTn></p:seq>';
@@ -19,6 +20,7 @@ function timing(page){
  if(page===3)body=sequence(group(effect(3,{fade:true})+effect(4,{fade:true,delay:250,type:'withEffect'}))+group(effect(3,{fade:true,out:true})+effect(4,{fade:true,out:true,delay:250,type:'withEffect'})));
  if(page===4)body=sequence(group(effect(4,{fade:true}),true),3);
  if(page===5)body=sequence(group(effect(5,{fade:true}),true),3)+sequence(group(effect(6,{fade:true}),true),4);
+ if(page===8)body=sequence(group(effect(3,{fly:true})));
  return '<p:timing><p:tnLst><p:par><p:cTn id="'+id+++'" dur="indefinite" nodeType="tmRoot"><p:childTnLst>'+body+'</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>';
 }
 const NS='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
@@ -32,7 +34,7 @@ function wave(){
 }
 export function buildSampleBytes(){
  const files={},put=(name,s)=>files[name]=typeof s==='string'?strToU8(s):s;
- const titles=['本地 PPTX，直接打开','图形与位置','逐条出现的内容','淡入、淡出与延迟','点击对象显示答案','多个点击目标','内嵌声音','返回与重播'];
+ const titles=['本地 PPTX，直接打开','图形与位置','逐条出现的内容','淡入、淡出与延迟','点击对象显示答案','多个点击目标','内嵌声音','返回与重播','从右侧飞入'];
  put('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="wav" ContentType="audio/wav"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>'+titles.map((_,i)=>'<Override PartName="/ppt/slides/slide'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>').join('')+'</Types>');
  put('_rels/.rels',rels([['rId1','officeDocument','ppt/presentation.xml']]));
  put('ppt/presentation.xml','<?xml version="1.0" encoding="UTF-8"?><p:presentation '+NS+'><p:sldIdLst>'+titles.map((_,i)=>'<p:sldId id="'+(256+i)+'" r:id="rId'+(i+1)+'"/>').join('')+'</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>');
@@ -51,7 +53,8 @@ export function buildSampleBytes(){
    put('ppt/slides/_rels/slide7.xml.rels',rels([['audio1','audio','../media/test.wav'],['image1','image','../media/poster.png']]));
   }
   if(i===7)content+=text(3,55,160,800,70,'试试方向键、页码跳转和全屏。',28)+text(4,55,275,800,100,'关闭课件会释放本次预览。\n原文件不会被修改。',25,'007F85');
-  const t=i>=2&&i<=5?timing(i):'';
+  if(i===8)content+=text(3,520,180,330,130,'从右侧飞入\n0.5 秒后到达这里',28,'FFFFFF','007F85')+text(4,55,405,800,70,'点击下一步；重播后可再次观察。',22);
+  const t=(i>=2&&i<=5)||i===8?timing(i):'';
   put('ppt/slides/slide'+(i+1)+'.xml','<?xml version="1.0" encoding="UTF-8"?><p:sld '+NS+'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+content+'</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>'+t+'</p:sld>');
  });
  put('ppt/media/test.wav',wave());
