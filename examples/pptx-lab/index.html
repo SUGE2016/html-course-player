@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPTX 本地预览 · Course Player</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/styles.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="返回本地预览首页"><span class="brand-icon">P</span><span>COURSE PLAYER<small>PPTX 本地预览</small></span></a>
+  <div class="privacy-pill"><span></span>本机读取 · 不上传</div>
+  <div class="header-actions"><button id="sample" class="secondary">打开示例</button><button id="open" class="primary">打开 PPTX <span>＋</span></button></div>
+  <input id="file" type="file" accept=".pptx" hidden aria-label="选择本地 PPTX 文件">
+</header>
+<main>
+<section id="empty" class="empty-view">
+  <div class="eyebrow">YOUR SLIDES. ON YOUR COMPUTER.</div>
+  <h1>课件留在本机，<br><span>讲授就在这里。</span></h1>
+  <p class="intro">拖入 PPTX，直接查看页面、图形和内嵌媒体。</p>
+  <button id="drop-open" class="drop-zone"><span class="file-symbol">PPTX</span><strong>拖入课件，或点击选择文件</strong><span>支持 .pptx · 最大 64 MB</span></button>
+  <div class="capabilities"><div><b>01</b><strong>本地打开</strong><p>文件只在当前浏览器会话中读取</p></div><div><b>02</b><strong>原页预览</strong><p>保留页序，支持快速跳页和全屏</p></div><div><b>03</b><strong>差异提示</strong><p>含动画、外链或特殊对象的页面可定位</p></div></div>
+  <p class="subtle">旧版 .ppt 请先在本机另存为 .pptx。支持逐条出现、淡入淡出与对象点击触发。</p>
+</section>
+<section id="workspace" class="workspace" hidden>
+  <aside class="sidebar">
+    <div class="sidebar-head"><strong>页面目录</strong><span id="total-label"></span></div>
+    <label class="search-label"><input id="search" type="search" placeholder="查找标题或页码" aria-label="查找页面"></label>
+    <nav id="page-list" aria-label="课件页面"></nav>
+  </aside>
+  <section class="presentation" id="presentation">
+    <div class="deck-header"><div><h1 id="filename"></h1><p id="file-meta"></p></div><button id="report-open" class="secondary">查看兼容性</button><button id="close" class="icon-button" aria-label="关闭课件" title="关闭课件">×</button></div>
+    <div id="slide-notice" class="slide-notice" hidden></div>
+    <div id="canvas" class="canvas"><iframe id="slide-frame" title="课件页面" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe></div>
+    <div id="animation-bar" class="animation-bar" hidden>
+      <span id="animation-status" aria-live="polite"></span>
+      <div><button id="animation-prev">上一步</button><button id="animation-next" class="primary">下一步</button><button id="animation-replay">重播本页</button><button id="animation-all">显示全部</button></div>
+      <small>点击画面 / 空格 / → 继续；页码箭头直接翻页</small>
+    </div>
+    <div class="toolbar">
+      <div class="nav-controls"><button id="prev" aria-label="上一页">←</button><label><input id="page-number" type="number" min="1" value="1" aria-label="跳转页码"><span id="page-total"></span></label><button id="next" aria-label="下一页">→</button></div>
+      <div class="slide-title" id="slide-title"></div>
+      <div class="view-controls"><button id="zoom-out" aria-label="缩小">−</button><button id="zoom-reset" title="恢复适应窗口">适应</button><button id="zoom-in" aria-label="放大">＋</button><button id="fullscreen" title="全屏展示" aria-label="全屏展示">⛶</button></div>
+    </div>
+  </section>
+</section>
+</main>
+<div id="message" role="alert" class="message" hidden></div>
+<div id="drag-layer" hidden><strong>松开鼠标，打开本地 PPTX</strong><span>文件不会上传</span></div>
+<dialog id="loading"><span class="spinner"></span><h2 id="loading-label">正在读取本地文件</h2><p id="progress-text">解析在独立线程中进行</p><progress id="progress" max="100"></progress><button id="cancel" class="secondary">取消打开</button></dialog>
+<dialog id="report"><div class="report-header"><div><div class="eyebrow">COMPATIBILITY</div><h2>兼容性检查</h2></div><button id="report-close" class="icon-button" aria-label="关闭兼容性面板">×</button></div><p class="report-intro">支持出现、消失、淡入淡出、段落逐步显示和对象点击触发。其他入场/退场效果按原顺序以出现/消失替代，具体差异列在下方。</p><div id="report-summary"></div><div id="report-list"></div><p class="subtle">字体、复杂版式与高级动画仍需对照原件。</p></dialog>
+<footer id="footnote"><span>无云端转换 · 无后台保存</span><span>PPTXjs 2.0.0 · <a href="/vendor/PPTXjs-LICENSE" target="_blank" rel="noopener">MIT</a></span></footer>
+</body>
+</html>

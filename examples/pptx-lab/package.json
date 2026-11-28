@@ -1,0 +1,17 @@
+{
+  "name": "local-pptx-lab",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "dependencies": {
+    "@meshesha/pptxjs": "2.0.0",
+    "fflate": "0.8.2"
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "0.9.12"
+  }
+}
